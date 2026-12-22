@@ -26,8 +26,9 @@ interface Look {
   /** Does it follow the DESIGN.md or approved design of the project? Yes
    * when the project has none. */
   design: boolean;
-  /** Each false fact above, one line each: the fact name, the screen or file
-   * and line, what a person sees and the fix. `-` when each one is true. */
+  /** Each false fact above that you saw on a screen, one line each: the fact
+   * name, the screen or file and line, what a person sees and the fix. Leave
+   * out a fact that you could not check. `-` when there is none. */
   details: string;
 }
 
@@ -42,14 +43,18 @@ export default async function judge({ pr }: Input) {
       at a desktop width and at a phone width, run the app locally on the PR
       head and take those screenshots. Look at each one with your image
       reader. Never mark a fact true for a screen that you did not see. When you
-      can not see a changed screen, set checked false.
+      can not see a changed screen, set checked false, and still put the
+      faults of the screens that you saw in details.
       Answer the whole Look struct as one JSON object with every field.`),
   );
 
   if (!look.checked) {
-    return `Set found to this line, with no error text: "Minor: ui: the check
-    of the screens did not run. Add desktop and phone screenshots to the
-    PR, then review again."`;
+    return `Set found to these lines. First this line, with no error text:
+    "Minor: ui: not all screens were checked. Add desktop and phone
+    screenshots to the PR, then review again." Then one line per failed fact
+    in these details except shown, or none when it is "-": ${look.details}
+    Start the lines for contrast and clean with "Major: ui:", and every
+    other line with "Minor: ui:".`;
   }
 
   return `Set found to one line per failed fact in these details, or "-"
