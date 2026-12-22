@@ -1,0 +1,49 @@
+interface Input {
+  /** The link of the pull request to review. */
+  pr: string;
+}
+
+interface Look {
+  /** Do the screenshots or a local run show each changed screen at a desktop
+   * width and at a phone width? */
+  shown: boolean;
+  /** Does the eye reach the main thing first: title, then main action, then
+   * the rest? */
+  hierarchy: boolean;
+  /** Are alignment and spacing even, on the app's spacing scale? */
+  spacing: boolean;
+  /** Does it use the design system's tokens and components for color, type,
+   * radius and spacing, with no new one-off value? */
+  tokens: boolean;
+  /** Is text readable on its background in every theme that the app has? */
+  contrast: boolean;
+  /** Is it free of overlaps, clipped text, sideways scroll and layout that
+   * breaks at a phone width? */
+  clean: boolean;
+  /** Does it follow the DESIGN.md or approved design of the project? Yes
+   * when the project has none. */
+  design: boolean;
+  /** Each false fact above, one line each: the fact name, the screen or file
+   * and line, what a person sees and the fix. `-` when each one is true. */
+  details: string;
+}
+
+/** A separate session looks at the screens. */
+export default async function judge({ pr }: Input) {
+  /** What do the screens pass and fail? */
+  const look: Look = await request(
+    delegate(model=`expert role, in a new agent session for ${pr} only`,
+      task=`Review only the look of the screens of ${pr}. Change no code
+      and post nothing. Read the diff, the body, the comments and every
+      screenshot and video in them. When they do not show a changed screen
+      at a desktop width and at a phone width, run the app locally on the PR
+      head and take those screenshots. Look at each one with your image
+      reader. Never mark a fact true for a screen that you did not see.
+      Answer the whole Look struct as one JSON object with every field.`),
+  );
+
+  return `Set found to one line per failed fact in these details, or "-"
+    when it is "-": ${look.details}
+    Start the lines for shown, contrast and clean with "Major: ui:", and
+    every other line with "Minor: ui:".`;
+}

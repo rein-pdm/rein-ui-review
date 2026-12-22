@@ -1,0 +1,31 @@
+import { judge } from "./judge";
+
+interface Input {
+  /** The link of the pull request to review. */
+  pr: string;
+}
+
+interface Scope {
+  /** Does the PR add or change how a screen looks in a browser or an app:
+   * a component, page, style, layout or email template? No for backend-only,
+   * CLI-only, docs-only, test-only and picture-only changes. */
+  has_ui: boolean;
+}
+
+/**
+ * Review how the screens of one pull request look. ux-review covers how a
+ * person uses them. Never changes code and never posts: the caller decides
+ * where the lines go.
+ */
+@timeout("30m")
+export default async function main({ pr }: Input) {
+  /** Does the PR change how a screen looks? */
+  const scope: Scope = await request(`Read the file list and the diff of
+    ${pr}. Answer the whole Scope struct as one JSON object.`);
+
+  if (!scope.has_ui) {
+    return `Set found to -.`;
+  }
+
+  return judge(pr=pr);
+}
