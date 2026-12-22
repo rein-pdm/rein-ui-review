@@ -4,6 +4,9 @@ interface Input {
 }
 
 interface Look {
+  /** Is it true that you saw every changed screen, in the PR or in a local run? No when your own tool, app run or install
+   * failed. */
+  checked: boolean;
   /** Do the screenshots or a local run show each changed screen at a desktop
    * width and at a phone width? */
   shown: boolean;
@@ -38,9 +41,15 @@ export default async function judge({ pr }: Input) {
       screenshot and video in them. When they do not show a changed screen
       at a desktop width and at a phone width, run the app locally on the PR
       head and take those screenshots. Look at each one with your image
-      reader. Never mark a fact true for a screen that you did not see.
+      reader. Never mark a fact true for a screen that you did not see. When you
+      can not see a changed screen, set checked false.
       Answer the whole Look struct as one JSON object with every field.`),
   );
+
+  if (!look.checked) {
+    return `Set found to this line, with no error text: "Minor: ui: the check
+    of the screens did not run. Add desktop and phone screenshots to the PR, then review again."`;
+  }
 
   return `Set found to one line per failed fact in these details, or "-"
     when it is "-": ${look.details}
