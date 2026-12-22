@@ -4,8 +4,8 @@ interface Input {
 }
 
 interface Look {
-  /** Is it true that you saw every changed screen, in the PR or in a local run? No when your own tool, app run or install
-   * failed. */
+  /** Is it true that you saw every changed screen, in the PR or in a local
+   * run? No when your own tool, app run or install failed. */
   checked: boolean;
   /** Do the screenshots or a local run show each changed screen at a desktop
    * width and at a phone width? */
@@ -48,7 +48,8 @@ export default async function judge({ pr }: Input) {
 
   if (!look.checked) {
     return `Set found to this line, with no error text: "Minor: ui: the check
-    of the screens did not run. Add desktop and phone screenshots to the PR, then review again."`;
+    of the screens did not run. Add desktop and phone screenshots to the
+    PR, then review again."`;
   }
 
   return `Set found to one line per failed fact in these details, or "-"
