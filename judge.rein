@@ -4,6 +4,10 @@ interface Input {
 }
 
 interface Look {
+  /** Did you see every changed screen, in the PR or in a local run? `all`,
+   * or `partial` only when your own tool, setup or install failed. A PR head
+   * that stops the app from starting is a clean fault, not `partial`. */
+  checked: "all" | "partial";
   /** Do the screenshots or a local run show each changed screen at a desktop
    * width and at a phone width? */
   shown: boolean;
@@ -23,8 +27,9 @@ interface Look {
   /** Does it follow the DESIGN.md or approved design of the project? Yes
    * when the project has none. */
   design: boolean;
-  /** Each false fact above, one line each: the fact name, the screen or file
-   * and line, what a person sees and the fix. `-` when each one is true. */
+  /** Each false fact above that you saw on a screen, one line each: the fact
+   * name, the screen or file and line, what a person sees and the fix. Leave
+   * out a fact that you could not check. `-` when there is none. */
   details: string;
 }
 
@@ -38,12 +43,17 @@ export default async function judge({ pr }: Input) {
       screenshot and video in them. When they do not show a changed screen
       at a desktop width and at a phone width, run the app locally on the PR
       head and take those screenshots. Look at each one with your image
-      reader. Never mark a fact true for a screen that you did not see.
+      reader. Never mark a fact true for a screen that you did not see. Set
+      checked as its doc says, and still put the faults that you saw in
+      details.
       Answer the whole Look struct as one JSON object with every field.`),
   );
 
   return `Set found to one line per failed fact in these details, or "-"
-    when it is "-": ${look.details}
+    when there is none: ${look.details}
     Start the lines for shown, contrast and clean with "Major: ui:", and
-    every other line with "Minor: ui:".`;
+    every other line with "Minor: ui:". The check saw ${look.checked} of the
+    screens. When it is partial, drop the shown line, and add this line
+    first, with no error text: "Minor: ui: not all screens were checked. Add
+    desktop and phone screenshots to the PR, then review again."`;
 }
