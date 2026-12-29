@@ -54,6 +54,7 @@ export default async function judge({ pr }: Input) {
     Start the lines for shown, contrast and clean with "Major: ui:", and
     every other line with "Minor: ui:". The check saw ${look.checked} of the
     screens. When it is partial, drop the shown line, and add this line
-    first, with no error text: "Minor: ui: not all screens were checked. Add
-    desktop and phone screenshots to the PR, then review again."`;
+    first, with no error text: "Minor: ui: not checked: not all screens were
+    checked. Fix: add desktop and phone screenshots to the PR, then review
+    again."`;
 }
