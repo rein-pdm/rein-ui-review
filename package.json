@@ -1,11 +1,25 @@
 {
   "name": "ui-review",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Review how the screens of a pull request look: hierarchy, spacing, design tokens, contrast and phone width.",
   "license": "SEE LICENSE IN LICENSE",
   "private": true,
   "repository": "github:tupe12334/rein-ui-review",
   "keywords": ["rein", "design", "ui", "code-review"],
-  "files": ["**/*.rein", "README.md", "rein.json"],
+  "scripts": {
+    "test": "for t in scripts/test-*.sh; do sh \"$t\" || exit 1; done"
+  },
+  "files": [
+    "**/*.rein",
+    "PAGE.md",
+    "frameworks.txt",
+    "scripts/not-run.sh",
+    "scripts/on-failure.sh",
+    "scripts/page-candidates.awk",
+    "scripts/page-candidates.sh",
+    "scripts/design-reference.sh",
+    "README.md",
+    "rein.json"
+  ],
   "engines": { "rein": "^0.1.2" }
 }
