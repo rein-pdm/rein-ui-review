@@ -6,10 +6,22 @@ interface Input {
 }
 
 interface Scope {
-  /** Does the PR add or change how a screen looks in a browser or an app:
-   * a component, page, style, layout or email template? No for backend-only,
-   * CLI-only, docs-only, test-only and picture-only changes. */
+  /** Does the PR add or change a page a person sees (PAGE.md), or how a
+   * screen looks in a browser or an app: a component, page, style, layout or
+   * email template? No for docs-only, test-only and picture-only changes. */
   has_ui: boolean;
+}
+
+interface Pages {
+  /** Is there a candidate that is not exempt? No when a script failed. */
+  open: boolean;
+  /** The candidate lines that are not exempt, or `none`. */
+  candidates: string;
+  /** The output of page-findings.sh, unchanged. The failure line when a
+   * script failed. */
+  findings: string;
+  /** The output of design-reference.sh. `none` when it failed. */
+  design: string;
 }
 
 /**
@@ -23,9 +35,38 @@ export default async function main({ pr }: Input) {
   const scope: Scope = await request(`Read the file list and the diff of
     ${pr}. Answer the whole Scope struct as one JSON object.`);
 
-  if (!scope.has_ui) {
-    return `Set found to -.`;
+  /** Which pages does the PR serve, and does each one follow PAGE.md? */
+  const pages: Pages = await request(`Find the pages of ${pr}. Set R to the
+    output of readlink -f
+    ~/.config/rein/programs/npm/node_modules/ui-review.
+    Make two files with mktemp: cands and answers. Delete both with rm -f
+    when you finish, also after an error.
+    Run bash "$R/scripts/page-candidates.sh" ${pr} into cands, and
+    bash "$R/scripts/design-reference.sh" ${pr} for the design field.
+    A script failed when it does not run, prints nothing, or prints only this
+    failure line: "Major: ui: not checked: designed: page check did not run.
+    This is not a pass. Fix: run the script by hand, fix the error, then
+    review again." When one fails, set findings to the failure line, never to
+    "-", set open to No, set candidates to none, and answer.
+    For each candidate line, read the file at that line and its layout or
+    template. Decide against "$R/PAGE.md" and the design reference: designed
+    with evidence path:line, exempt with a reason from PAGE.md and evidence
+    path:line, or undesigned with the problem and the design to use. Write one
+    line per candidate into answers: the path:line, a TAB, the verdict, a TAB,
+    the third field, a TAB, the fourth field. Use TAB characters, never a
+    pipe.
+    Run bash "$R/scripts/page-findings.sh" with the paths of cands and
+    answers, and set findings to its output. Answer the whole Pages struct
+    as one JSON object.`);
+
+  if (!scope.has_ui && !pages.open) {
+    return `Set found to these lines, unchanged: ${pages.findings}`;
   }
 
-  return judge(pr=pr);
+  return judge(
+    pr=pr,
+    findings=pages.findings,
+    pages=pages.candidates,
+    design=pages.design,
+  );
 }

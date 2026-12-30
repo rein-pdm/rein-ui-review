@@ -1,6 +1,6 @@
 {
   "name": "ui-review",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Review how the screens of a pull request look: hierarchy, spacing, design tokens, contrast and phone width.",
   "license": "MIT",
   "private": true,
