@@ -16,6 +16,7 @@
     "scripts/not-run.sh",
     "scripts/page-candidates.sh",
     "scripts/design-reference.sh",
+    "scripts/page-findings.sh",
     "README.md",
     "rein.json"
   ],
