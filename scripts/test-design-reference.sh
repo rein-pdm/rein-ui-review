@@ -34,12 +34,6 @@ GH_LOG="$tmp/gh.log"
 export PATH GH_LOG
 
 fail=0
-failcheck() { # name, got, cause (a part of the cause line; may be empty)
-  case $2 in
-    "$SCRIPT did not run, so the page check is not a pass. Cause: "*"$3"*". Run code: "?*". Fix: "*) echo "ok - $1" ;;
-    *) echo "not ok - $1"; printf '  got:  %s\n' "$2"; fail=1 ;;
-  esac
-}
 check() { # name, want, got
   if [ "$2" = "$3" ]; then
     echo "ok - $1"
@@ -48,6 +42,11 @@ check() { # name, want, got
     printf '  want: %s\n  got:  %s\n' "$2" "$3"
     fail=1
   fi
+}
+failcheck() { # name, got, cause: the whole cause that not-run.sh must print
+  want=$(sh "$here/not-run.sh" "$SCRIPT" "$3" | sed 's/Run code: [^ ]*/Run code: X/')
+  have=$(printf '%s\n' "$2" | sed 's/Run code: [^ ]*/Run code: X/')
+  check "$1" "$want" "$have"
 }
 
 got=$(GH_DESIGN=yes GH_DS=404 sh "$script" acme/app#3)
@@ -59,14 +58,14 @@ check "no DESIGN.md: the organization design system" "$DS" "$got"
 got=$(GH_DESIGN=404 GH_DS=404 sh "$script" acme/app#3)
 check "neither: none" "none" "$got"
 got=$(GH_DESIGN=500 GH_DS=yes sh "$script" acme/app#3 2>/dev/null) || true
-failcheck "other error on DESIGN.md prints the failure line, not none" "$got" "HTTP 500"
+failcheck "other error on DESIGN.md prints the failure line, not none" "$got" "look up DESIGN.md in acme/app: gh: Server Error (HTTP 500)"
 got=$(GH_DESIGN=404 GH_DS=500 sh "$script" acme/app#3 2>/dev/null) || true
-failcheck "other error on the design system prints the failure line" "$got" "HTTP 500"
+failcheck "other error on the design system prints the failure line" "$got" "look up the design-system repository of acme: gh: Server Error (HTTP 500)"
 got=$(GH_REPO=404 GH_DESIGN=404 GH_DS=yes sh "$script" acme/app#3 2>/dev/null) || true
-failcheck "an unreadable head repository is not none" "$got" "cannot read head repository acme/app (check that the token has access)"
+failcheck "an unreadable head repository is not none" "$got" "read head repository acme/app: cannot read it (check that the token has access): gh: Not Found (HTTP 404)"
 got=$(sh "$script" 2>/dev/null) && st=0 || st=$?
-failcheck "a missing argument prints the failure line" "$got" ""
-check "a failure exits 1" 1 "$st"
+failcheck "a missing argument prints the usage" "$got" "usage: design-reference.sh <owner/repo#N or pull request link>"
+check "a usage error exits 2" 2 "$st"
 
 echo
 if [ "$fail" -eq 0 ]; then echo "design-reference: all passed"; else echo "design-reference: FAILED"; exit 1; fi

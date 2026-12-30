@@ -25,12 +25,6 @@ GH_LOG="$tmp/gh.log"
 export PATH GH_LOG
 
 fail=0
-failcheck() { # name, got, cause (a part of the cause line; may be empty)
-  case $2 in
-    "$SCRIPT did not run, so the page check is not a pass. Cause: "*"$3"*". Run code: "?*". Fix: "*) echo "ok - $1" ;;
-    *) echo "not ok - $1"; printf '  got:  %s\n' "$2"; fail=1 ;;
-  esac
-}
 check() { # name, want, got
   if [ "$2" = "$3" ]; then
     echo "ok - $1"
@@ -39,6 +33,11 @@ check() { # name, want, got
     printf '  want: %s\n  got:  %s\n' "$2" "$3"
     fail=1
   fi
+}
+failcheck() { # name, got, cause: the whole cause that not-run.sh must print
+  want=$(sh "$here/not-run.sh" "$SCRIPT" "$3" | sed 's/Run code: [^ ]*/Run code: X/')
+  have=$(printf '%s\n' "$2" | sed 's/Run code: [^ ]*/Run code: X/')
+  check "$1" "$want" "$have"
 }
 scan() { # diff text on stdin -> candidate output
   cat > "$tmp/in.diff"
@@ -120,19 +119,27 @@ check "listener with no page match gives one hint" \
 
 # 6. A gh error, an empty diff and a missing frameworks.txt print the failure line.
 got=$(GH_FAIL="gh: Not Found (HTTP 404)" sh "$script" owner/repo#1 2>/dev/null) && st=0 || st=$?
-failcheck "gh error prints the failure line with its cause" "$got" "gh: Not Found (HTTP 404)"
+failcheck "gh error prints the failure line with its cause" "$got" "read the files of pull request owner/repo#1: gh: Not Found (HTTP 404)"
 check "a failure exits 1" 1 "$st"
 : > "$tmp/empty.diff"
 got=$(sh "$script" --diff "$tmp/empty.diff" 2>/dev/null) || true
-failcheck "empty diff prints the failure line" "$got" "empty diff"
+failcheck "empty diff prints the failure line" "$got" "check the diff of diff file $tmp/empty.diff: the diff is empty (no changed file)"
 mkdir "$tmp/pkg" "$tmp/pkg/scripts"
-cp "$script" "$here/not-run.sh" "$tmp/pkg/scripts/"
+cp "$script" "$here/not-run.sh" "$here/on-failure.sh" "$here/page-candidates.awk" "$tmp/pkg/scripts/"
 printf 'diff --git a/a.rs b/a.rs\n@@ -0,0 +1 @@\n+text/html\n' > "$tmp/one.diff"
 got=$(sh "$tmp/pkg/scripts/page-candidates.sh" --diff "$tmp/one.diff" 2>/dev/null) || true
-failcheck "missing frameworks.txt prints the failure line" "$got" "frameworks.txt is missing or empty"
+failcheck "missing frameworks.txt prints the failure line" "$got" "find the candidate pages of diff file $tmp/one.diff: frameworks.txt is missing or empty"
 : > "$tmp/pkg/frameworks.txt"
 got=$(sh "$tmp/pkg/scripts/page-candidates.sh" --diff "$tmp/one.diff" 2>/dev/null) || true
-failcheck "empty frameworks.txt prints the failure line" "$got" "frameworks.txt is missing or empty"
+failcheck "empty frameworks.txt prints the failure line" "$got" "find the candidate pages of diff file $tmp/one.diff: frameworks.txt is missing or empty"
+printf 'page\tline\n' > "$tmp/pkg/frameworks.txt"
+got=$(sh "$tmp/pkg/scripts/page-candidates.sh" --diff "$tmp/one.diff" 2>/dev/null) || true
+failcheck "a malformed frameworks.txt row names the row" "$got" "find the candidate pages of diff file $tmp/one.diff: frameworks.txt row 1 has fewer than 4 tab-separated fields"
+got=$(sh "$script" --diff "$tmp/none.diff" 2>/dev/null) && st=0 || st=$?
+failcheck "a missing diff file prints the failure line" "$got" "read diff file $tmp/none.diff: the file does not exist or is not readable"
+check "a missing diff file exits 2" 2 "$st"
+got=$(sh "$script" 2>/dev/null) || true
+failcheck "no argument prints the usage" "$got" "usage: page-candidates.sh <owner/repo#N or pull request link> | --diff <file>"
 
 # 7. A PR of 120 files makes a fixed number of gh calls, and finds the page in the last.
 : > "$tmp/big.diff"
@@ -212,16 +219,16 @@ check "a pure rename from the API gives none" "none" \
 check "a patch and a large file from the API" "a.rs:3: content-type
 big.rs: not checked: no patch from GitHub" \
   "$(api '[{"filename":"a.rs","status":"modified","sha":"1","patch":"@@ -2 +2,2 @@\n x\n+text/html"},{"filename":"big.rs","status":"modified","sha":"2"}]')"
-failcheck "an empty file list prints the failure line" "$(api '[]' || true)" "empty diff"
+failcheck "an empty file list prints the failure line" "$(api "[]" || true)" "check the diff of pull request owner/repo#8: the diff is empty (no changed file)"
 
-# A path that contains " b/" is cut at the first " b/" only.
+# A path that contains " b/" is read whole from the header.
 got=$(scan <<'EOF'
 diff --git a/x b/y b/z.rs b/x b/y b/z.rs
 @@ -0,0 +1 @@
 +Content-Type: text/plain
 EOF
 )
-check "a path with b/ inside is cut at the first b/ only" "y b/z.rs b/x b/y b/z.rs:1: content-type" "$got"
+check "a path with b/ inside is read whole" "x b/y b/z.rs:1: content-type" "$got"
 
 # 9. A document is excluded, and a line that starts with ++ or -- is a diff line.
 got=$(scan <<'EOF'

@@ -2,7 +2,7 @@
 # Test that npm pack ships every check script, PAGE.md and frameworks.txt. No network.
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
-out=$(cd "$root" && npm pack --dry-run 2>&1)
+out=$(cd "$root" && npm pack --dry-run 2>&1) || { sh "$root/scripts/not-run.sh" test-package.sh 'npm pack --dry-run failed'; exit 1; }
 fail=0
 
 ships() { # file path, relative to the package root
@@ -20,6 +20,7 @@ for path in "$root"/scripts/*.sh; do
 done
 ships PAGE.md
 ships frameworks.txt
+ships scripts/page-candidates.awk
 
 echo
 if [ "$fail" -eq 0 ]; then echo "package: all passed"; else echo "package: FAILED"; exit 1; fi

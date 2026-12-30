@@ -26,23 +26,13 @@ This release adds the page scripts in `scripts/`. The review program does not ca
 - `scripts/design-reference.sh <pr>` finds the design reference of a pull request.
 - `scripts/not-run.sh` prints the failure line that a script prints when it fails.
 
-The output of each script is described in the comment at the top of the script.
 
 ## Check
 
-This repository has no CI. It needs `sh`, `npm` and `jq`. Run these commands before a change:
-
-```sh
-npm test        # runs every scripts/test-*.sh, with no network
-rein check .   # checks the Rein program
-npm pack --dry-run   # lists the files the package ships
-```
+This repository has no CI. Before a change, run `npm test` (needs `sh`, `npm` and `jq`) and `rein check .`.
 
 ## Limits
 
-- A framework that is not in `frameworks.txt` is found only by the review question
-  about pages. Add its pattern as a normal change.
-- A private `design-system` repository without access looks like "not found".
 - Evidence is checked for its form only. A `path:line` is accepted when it has that shape.
 
 ## License
