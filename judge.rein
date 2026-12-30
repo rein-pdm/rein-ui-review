@@ -1,6 +1,12 @@
 interface Input {
   /** The link of the pull request to review. */
   pr: string;
+  /** The finding lines that the page check gave, or `-`. */
+  findings: string;
+  /** The candidate lines that are not exempt, or `none`. */
+  pages: string;
+  /** The link of the design reference, or `none`. */
+  design: string;
 }
 
 interface Look {
@@ -27,6 +33,13 @@ interface Look {
   /** Does it follow the DESIGN.md or approved design of the project? Yes
    * when the project has none. */
   design: boolean;
+  /** Does each page that the PR adds or changes look designed: no unstyled
+   * page and no default browser HTML, as PAGE.md defines them? With no
+   * DESIGN.md in the repository, does it follow the design system of the
+   * organization, when the design reference is that system? Leave out the
+   * candidate pages, because the page check judged them. Yes when no other
+   * page is left. */
+  designed: boolean;
   /** Each false fact above that you saw on a screen, one line each: the fact
    * name, the screen or file and line, what a person sees and the fix. Leave
    * out a fact that you could not check. `-` when there is none. */
@@ -34,7 +47,7 @@ interface Look {
 }
 
 /** A separate session looks at the screens. */
-export default async function judge({ pr }: Input) {
+export default async function judge({ pr, findings, pages, design }: Input) {
   /** What do the screens pass and fail? */
   const look: Look = await request(
     delegate(model=`expert role, in a new agent session for ${pr} only`,
@@ -46,13 +59,19 @@ export default async function judge({ pr }: Input) {
       reader. Never mark a fact true for a screen that you did not see. Set
       checked as its doc says, and still put the faults that you saw in
       details.
+      Also review these pages, with every fact except designed, because they
+      already have that verdict: ${pages}
+      The design reference is ${design}. PAGE.md is in the folder that
+      readlink -f ~/.config/rein/programs/npm/node_modules/ui-review prints.
       Answer the whole Look struct as one JSON object with every field.`),
   );
 
-  return `Set found to one line per failed fact in these details, or "-"
-    when there is none: ${look.details}
-    Start the lines for shown, contrast and clean with "Major: ui:", and
-    every other line with "Minor: ui:". The check saw ${look.checked} of the
+  return `Set found to the page findings below, then one line per failed
+    fact in these details, or "-" when there is none.
+    Page findings: ${findings}
+    Details: ${look.details}
+    Start the lines for shown, contrast, clean and designed with "Major: ui:",
+    and every other line with "Minor: ui:". The check saw ${look.checked} of the
     screens. When it is partial, drop the shown line, and add this line
     first, with no error text: "Minor: ui: not all screens were checked. Add
     desktop and phone screenshots to the PR, then review again."`;
