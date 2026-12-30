@@ -1,0 +1,10 @@
+content-type	line	page	text/html|text/plain	A content type of a page.
+html-render	line	page	render_template\(|render_to_string\(|TemplateResponse\(|res\.render\(|(^|[^A-Za-z_])Html\(	A call that renders HTML.
+mail-send	line	page	sendMail\(|sendEmail\(|send_email\(|Mail::send	An email send call; its body may be HTML.
+email-template	path	page	(^|/)(templates|emails)/.*\.(mjml|hbs|ejs)$	An email template.
+listener	line	hint	bind\(.*127\.0\.0\.1|bind\(.*localhost	A local callback server. One hint per file.
+browser-open	line	hint	open::that\(|webbrowser::open\(|xdg-open	A call that opens a browser. One hint per file.
+document	path	exclude	\.md$	Documents describe pages; they serve none.
+lockfile	path	exclude	(^|/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml|Cargo\.lock)$	Lock files hold no page.
+picture	path	exclude	\.(png|jpe?g|gif|svg|webp|ico|pdf)$	Pictures hold no page.
+source	path	source	\.(rs|[cm]?[jt]sx?|py|go|rb|php|java|kt|cs|swift|exs?|html?|vue|svelte|astro|mjml|hbs|ejs|erb|njk|j2|jinja2?|liquid|pug|tmpl|twig|cshtml)$	Files that can hold a page. With no patch from GitHub they are not checked.
