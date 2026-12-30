@@ -43,3 +43,7 @@ npm pack --dry-run   # lists the files the package ships
   about pages. Add its pattern as a normal change.
 - A private `design-system` repository without access looks like "not found".
 - Evidence is checked for its form only. A `path:line` is accepted when it has that shape.
+
+## License
+
+[PolyForm Shield 1.0.0](LICENSE).
