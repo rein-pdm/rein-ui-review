@@ -10,13 +10,15 @@ here=$(dirname "$0")
 err=$(mktemp)
 printed=
 finish() {
+  status=$?
   if [ -z "$printed" ]; then
-    # The cause is the first line that the failed command wrote, for the run log.
-    if [ -s "$err" ]; then head -n 1 "$err" >&2; fi
-    sh "$here/not-run.sh"
+    # The cause is the first line that the failed command wrote.
+    cause=$(head -n 1 "$err" 2>/dev/null || true)
+    sh "$here/not-run.sh" page-candidates.sh "${cause:-unknown error}"
+    status=1
   fi
   rm -f "$err"
-  exit 0
+  exit "$status"
 }
 trap finish EXIT
 
@@ -48,7 +50,7 @@ function flush() {
   if (!excluded && pathKind == "" && pageHits == 0 && hintLine != "") print hintLine
   path = ""
 }
-/^diff --git / { flush(); path = $0; sub(/^.* b\//, "", path); hunks = 0; pure = 0; inhunk = 0; start(); next }
+/^diff --git / { flush(); path = substr($0, index($0, " b/") + 3); hunks = 0; pure = 0; inhunk = 0; start(); next }
 !inhunk && /^(similarity index 100%|deleted file mode|new empty file)/ { pure = 1; next }
 /^@@ / { hunks++; inhunk = 1; s = $0; sub(/^@@ -[^ ]* \+/, "", s); newln = s + 0 - 1; next }
 inhunk && /^\+/ {
@@ -79,7 +81,7 @@ else
       num=${rest#*/pull/}
       num=${num%%/*} ;;
     */*#*) slug=${pr%%#*}; num=${pr#*#} ;;
-    *) echo "usage: page-candidates.sh <owner/repo#N or pull request link>" >&2; exit 2 ;;
+    *) echo "usage: page-candidates.sh <owner/repo#N or pull request link>" > "$err"; exit 2 ;;
   esac
   # One unified diff per file, as git prints it. A deleted file, an empty file (the
   # sha of the empty blob) and a pure rename add no line. Another file with no patch
@@ -93,9 +95,9 @@ else
      elif .status == "renamed" then "similarity index 100%\n"
      else "" end)' 2>"$err")
 fi
-[ -n "$body" ] || { echo "empty diff" >&2; exit 1; }
+[ -n "$body" ] || { echo "empty diff" > "$err"; exit 1; }
 
-out=$(printf '%s\n' "$body" | FW="$fw" awk "$prog")
+out=$(printf '%s\n' "$body" | FW="$fw" awk "$prog" 2>"$err")
 printed=1
 if [ -z "$out" ]; then
   echo none

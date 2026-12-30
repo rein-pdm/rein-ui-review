@@ -5,7 +5,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 script="$here/page-candidates.sh"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-FAILURE='Major: ui: not checked: designed: page check did not run. This is not a pass. Fix: run the script by hand, fix the error, then review again.'
+SCRIPT=page-candidates.sh
 
 mkdir "$tmp/bin"
 cat > "$tmp/bin/gh" <<'EOF'
@@ -25,6 +25,12 @@ GH_LOG="$tmp/gh.log"
 export PATH GH_LOG
 
 fail=0
+failcheck() { # name, got, cause (a part of the cause line; may be empty)
+  case $2 in
+    "$SCRIPT did not run, so the page check is not a pass. Cause: "*"$3"*". Run code: "?*". Fix: "*) echo "ok - $1" ;;
+    *) echo "not ok - $1"; printf '  got:  %s\n' "$2"; fail=1 ;;
+  esac
+}
 check() { # name, want, got
   if [ "$2" = "$3" ]; then
     echo "ok - $1"
@@ -113,19 +119,20 @@ check "listener with no page match gives one hint" \
   "src/cli/serve.rs:1: listener" "$got"
 
 # 6. A gh error, an empty diff and a missing frameworks.txt print the failure line.
-got=$(GH_FAIL="gh: Not Found (HTTP 404)" sh "$script" owner/repo#1 2>/dev/null)
-check "gh error prints the failure line" "$FAILURE" "$got"
+got=$(GH_FAIL="gh: Not Found (HTTP 404)" sh "$script" owner/repo#1 2>/dev/null) && st=0 || st=$?
+failcheck "gh error prints the failure line with its cause" "$got" "gh: Not Found (HTTP 404)"
+check "a failure exits 1" 1 "$st"
 : > "$tmp/empty.diff"
-got=$(sh "$script" --diff "$tmp/empty.diff" 2>/dev/null)
-check "empty diff prints the failure line" "$FAILURE" "$got"
+got=$(sh "$script" --diff "$tmp/empty.diff" 2>/dev/null) || true
+failcheck "empty diff prints the failure line" "$got" "empty diff"
 mkdir "$tmp/pkg" "$tmp/pkg/scripts"
 cp "$script" "$here/not-run.sh" "$tmp/pkg/scripts/"
 printf 'diff --git a/a.rs b/a.rs\n@@ -0,0 +1 @@\n+text/html\n' > "$tmp/one.diff"
-got=$(sh "$tmp/pkg/scripts/page-candidates.sh" --diff "$tmp/one.diff" 2>/dev/null)
-check "missing frameworks.txt prints the failure line" "$FAILURE" "$got"
+got=$(sh "$tmp/pkg/scripts/page-candidates.sh" --diff "$tmp/one.diff" 2>/dev/null) || true
+failcheck "missing frameworks.txt prints the failure line" "$got" "frameworks.txt is missing or empty"
 : > "$tmp/pkg/frameworks.txt"
-got=$(sh "$tmp/pkg/scripts/page-candidates.sh" --diff "$tmp/one.diff" 2>/dev/null)
-check "empty frameworks.txt prints the failure line" "$FAILURE" "$got"
+got=$(sh "$tmp/pkg/scripts/page-candidates.sh" --diff "$tmp/one.diff" 2>/dev/null) || true
+failcheck "empty frameworks.txt prints the failure line" "$got" "frameworks.txt is missing or empty"
 
 # 7. A PR of 120 files makes a fixed number of gh calls, and finds the page in the last.
 : > "$tmp/big.diff"
@@ -205,7 +212,16 @@ check "a pure rename from the API gives none" "none" \
 check "a patch and a large file from the API" "a.rs:3: content-type
 big.rs: not checked: no patch from GitHub" \
   "$(api '[{"filename":"a.rs","status":"modified","sha":"1","patch":"@@ -2 +2,2 @@\n x\n+text/html"},{"filename":"big.rs","status":"modified","sha":"2"}]')"
-check "an empty file list prints the failure line" "$FAILURE" "$(api '[]')"
+failcheck "an empty file list prints the failure line" "$(api '[]' || true)" "empty diff"
+
+# A path that contains " b/" is cut at the first " b/" only.
+got=$(scan <<'EOF'
+diff --git a/x b/y b/z.rs b/x b/y b/z.rs
+@@ -0,0 +1 @@
++Content-Type: text/plain
+EOF
+)
+check "a path with b/ inside is cut at the first b/ only" "y b/z.rs b/x b/y b/z.rs:1: content-type" "$got"
 
 # 9. A document is excluded, and a line that starts with ++ or -- is a diff line.
 got=$(scan <<'EOF'

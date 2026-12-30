@@ -22,14 +22,15 @@ email client. [PAGE.md](PAGE.md) defines it, the exemptions and the design rules
 
 This release adds the page scripts in `scripts/`. The review program does not call them yet:
 
-- `scripts/page-candidates.sh <pr>` prints each added line that may serve a page, as
-  `<path>:<line>: <kind>`. It prints `none` when nothing matches.
-- `scripts/design-reference.sh <pr>` prints the link of the design reference, or `none`.
-- `scripts/not-run.sh` prints the one failure line. A script prints it when it fails.
+- `scripts/page-candidates.sh <pr>` finds the candidate pages of a pull request.
+- `scripts/design-reference.sh <pr>` finds the design reference of a pull request.
+- `scripts/not-run.sh` prints the failure line that a script prints when it fails.
+
+The output of each script is described in the comment at the top of the script.
 
 ## Check
 
-This repository has no CI. Run these commands before a change:
+This repository has no CI. It needs `sh`, `npm` and `jq`. Run these commands before a change:
 
 ```sh
 npm test        # runs every scripts/test-*.sh, with no network
