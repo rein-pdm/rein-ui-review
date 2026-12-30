@@ -1,8 +1,8 @@
 {
   "name": "ui-review",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Review how the screens of a pull request look: hierarchy, spacing, design tokens, contrast and phone width.",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "private": true,
   "repository": "github:tupe12334/rein-ui-review",
   "keywords": ["rein", "design", "ui", "code-review"],
