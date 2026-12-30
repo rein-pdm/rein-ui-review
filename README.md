@@ -13,3 +13,7 @@ const ui: Ui = await uiReview(pr=pr);
 ```
 
 `review-handler` calls it. Run `rein check .` before a change.
+
+## License
+
+[PolyForm Shield 1.0.0](LICENSE).
